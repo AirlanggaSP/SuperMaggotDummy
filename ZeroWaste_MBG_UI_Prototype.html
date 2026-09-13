@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZeroWaste MBG — Prototipe UI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B2118; --muted:#6E7568; --faint:#9AA294;
+    --forest:#2C5F2D; --forest-deep:#1F4420;
+    --moss:#7FA662; --moss-tint:#EDF3E6; --moss-line:#CFE0BE;
+    --amber:#BE7632; --amber-tint:#FBF1E4; --amber-line:#F0D8B8;
+    --clay:#A6472E; --clay-tint:#FBEEEA; --clay-line:#EFC9BE;
+    --paper:#FFFFFF; --paper-warm:#FAFAF6;
+    --line:#E6E8E1; --line-strong:#D7DBCF;
+    --radius:10px;
+    --shadow: 0 1px 2px rgba(27,33,24,.04);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Inter',sans-serif; color:var(--ink); background:var(--paper);
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{ font-family:'Fraunces',serif; font-weight:600; letter-spacing:-0.01em; }
+  button{ font-family:'Inter',sans-serif; }
+  ::selection{ background:var(--moss-tint); }
+
+  /* ---------- Layout shell ---------- */
+  .app{ display:flex; min-height:100vh; }
+  .sidebar{
+    width:236px; flex-shrink:0; background:var(--paper-warm);
+    border-right:1px solid var(--line); padding:28px 20px;
+    display:flex; flex-direction:column; position:sticky; top:0; height:100vh;
+  }
+  .brand{ display:flex; align-items:center; gap:10px; margin-bottom:32px; }
+  .brand-mark{
+    width:30px; height:30px; border-radius:8px; background:var(--forest);
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .brand-mark svg{ width:16px; height:16px; }
+  .brand-name{ font-size:14px; font-weight:600; line-height:1.25; }
+  .brand-name small{ display:block; font-weight:400; color:var(--muted); font-size:11.5px; }
+
+  .entity-card{
+    background:var(--paper); border:1px solid var(--line); border-radius:var(--radius);
+    padding:14px 14px; margin-bottom:22px;
+  }
+  .entity-card .role-label{
+    font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin-bottom:4px;
+  }
+  .entity-card .entity-name{ font-size:14.5px; font-weight:600; line-height:1.3; }
+  .entity-card .entity-sub{ font-size:12px; color:var(--muted); margin-top:2px; }
+
+  .nav{ display:flex; flex-direction:column; gap:2px; }
+  .nav-item{
+    display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:8px;
+    font-size:13.5px; font-weight:500; color:var(--ink); cursor:pointer; border:none; background:none;
+    text-align:left; width:100%;
+  }
+  .nav-item svg{ width:16px; height:16px; opacity:.65; flex-shrink:0; }
+  .nav-item:hover{ background:var(--paper); }
+  .nav-item.active{ background:var(--moss-tint); color:var(--forest-deep); }
+  .nav-item.active svg{ opacity:1; }
+
+  .sidebar-footer{ margin-top:auto; padding-top:16px; border-top:1px solid var(--line); }
+  .switch-role{
+    display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted);
+    background:none; border:none; cursor:pointer; padding:6px 2px; width:100%;
+  }
+  .switch-role:hover{ color:var(--ink); }
+
+  .main{ flex:1; min-width:0; padding:36px 44px 60px; max-width:1180px; }
+  .page-head{ margin-bottom:28px; }
+  .eyebrow{ font-size:12.5px; color:var(--muted); margin-bottom:6px; }
+  .page-title{ font-size:26px; margin:0; }
+  .page-sub{ color:var(--muted); font-size:14px; margin-top:6px; max-width:60ch; line-height:1.5; }
+
+  /* ---------- Reusable pieces ---------- */
+  .grid-stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; margin-bottom:32px; }
+  .stat{
+    border:1px solid var(--line); border-radius:var(--radius); padding:18px 18px; background:var(--paper);
+  }
+  .stat .num{ font-family:'Fraunces',serif; font-size:28px; font-weight:600; line-height:1; }
+  .stat .lbl{ font-size:12.5px; color:var(--muted); margin-top:8px; }
+
+  .section{ margin-bottom:40px; }
+  .section-head{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:14px; gap:16px; }
+  .section-head h2{ font-size:17px; margin:0; }
+  .section-head .hint{ font-size:12.5px; color:var(--muted); }
+
+  .panel{ border:1px solid var(--line); border-radius:var(--radius); background:var(--paper); overflow:hidden; }
+  .panel + .panel{ margin-top:12px; }
+
+  .row-list{ display:flex; flex-direction:column; }
+  .row{
+    display:flex; align-items:center; gap:14px; padding:14px 18px;
+    border-left:3px solid transparent; border-bottom:1px solid var(--line);
+  }
+  .row:last-child{ border-bottom:none; }
+  .row.st-menunggu{ border-left-color:var(--amber); }
+  .row.st-dikonfirmasi{ border-left-color:var(--forest); }
+  .row.st-diambil{ border-left-color:var(--faint); }
+  .row.st-aktif{ border-left-color:var(--forest); }
+  .row.st-siap_panen{ border-left-color:var(--amber); }
+  .row.st-dipanen{ border-left-color:var(--faint); }
+  .row.st-gagal{ border-left-color:var(--clay); }
+
+  .row-main{ flex:1; min-width:0; }
+  .row-title{ font-size:14px; font-weight:600; }
+  .row-meta{ font-size:12.5px; color:var(--muted); margin-top:2px; }
+
+  .pill{
+    display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:600;
+    padding:4px 10px; border-radius:100px; white-space:nowrap;
+  }
+  .pill-dot{ width:6px; height:6px; border-radius:50%; }
+  .pill.menunggu{ background:var(--amber-tint); color:var(--amber); }
+  .pill.menunggu .pill-dot{ background:var(--amber); }
+  .pill.dikonfirmasi{ background:var(--moss-tint); color:var(--forest-deep); }
+  .pill.dikonfirmasi .pill-dot{ background:var(--forest); }
+  .pill.diambil{ background:#F1F2EE; color:var(--muted); }
+  .pill.diambil .pill-dot{ background:var(--faint); }
+  .pill.aktif{ background:var(--moss-tint); color:var(--forest-deep); }
+  .pill.aktif .pill-dot{ background:var(--forest); }
+  .pill.mulai{ background:#F1F2EE; color:var(--muted); }
+  .pill.mulai .pill-dot{ background:var(--faint); }
+  .pill.siap_panen{ background:var(--amber-tint); color:var(--amber); }
+  .pill.siap_panen .pill-dot{ background:var(--amber); }
+  .pill.dipanen{ background:#F1F2EE; color:var(--muted); }
+  .pill.dipanen .pill-dot{ background:var(--faint); }
+  .pill.gagal{ background:var(--clay-tint); color:var(--clay); }
+  .pill.gagal .pill-dot{ background:var(--clay); }
+
+  .btn{
+    display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600;
+    padding:8px 14px; border-radius:8px; border:1px solid transparent; cursor:pointer;
+    white-space:nowrap;
+  }
+  .btn-primary{ background:var(--forest); color:#fff; }
+  .btn-primary:hover{ background:var(--forest-deep); }
+  .btn-ghost{ background:var(--paper); color:var(--ink); border-color:var(--line-strong); }
+  .btn-ghost:hover{ border-color:var(--muted); }
+  .btn-sm{ padding:6px 11px; font-size:12.5px; }
+  .btn:disabled{ opacity:.45; cursor:not-allowed; }
+
+  .form{ padding:18px 18px 20px; }
+  .form-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px 16px; }
+  .field{ display:flex; flex-direction:column; gap:6px; }
+  .field.full{ grid-column:1 / -1; }
+  .field label{ font-size:12.5px; font-weight:600; color:var(--ink); }
+  .field .desc{ font-size:11.5px; color:var(--muted); margin-top:-3px; }
+  .field input[type=text], .field input[type=number], .field input[type=date], .field select, .field textarea{
+    font-family:'Inter',sans-serif; font-size:13.5px; padding:9px 11px; border:1px solid var(--line-strong);
+    border-radius:8px; background:var(--paper); color:var(--ink); width:100%;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{
+    outline:none; border-color:var(--forest); box-shadow:0 0 0 3px var(--moss-tint);
+  }
+  .file-drop{
+    border:1.5px dashed var(--line-strong); border-radius:8px; padding:16px; text-align:center;
+    font-size:12.5px; color:var(--muted); cursor:pointer; background:var(--paper-warm);
+  }
+  .file-drop:hover{ border-color:var(--moss); color:var(--forest-deep); }
+  .form-actions{ display:flex; justify-content:flex-end; gap:10px; margin-top:16px; }
+
+  .empty{ padding:28px 18px; text-align:center; color:var(--muted); font-size:13px; }
+
+  table{ width:100%; border-collapse:collapse; }
+  th{ text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); font-weight:600; padding:10px 18px; border-bottom:1px solid var(--line); }
+  td{ padding:12px 18px; font-size:13.5px; border-bottom:1px solid var(--line); }
+  tr:last-child td{ border-bottom:none; }
+
+  .note-box{
+    display:flex; gap:12px; align-items:flex-start; padding:14px 16px; border-radius:var(--radius);
+    background:var(--amber-tint); border:1px solid var(--amber-line); font-size:13px; color:#7A4A1D;
+  }
+  .note-box.ok{ background:var(--moss-tint); border-color:var(--moss-line); color:var(--forest-deep); }
+
+  .two-col{ display:grid; grid-template-columns:1.15fr .85fr; gap:20px; align-items:start; }
+  @media (max-width:920px){ .two-col{ grid-template-columns:1fr; } }
+
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(8px);
+    background:var(--ink); color:#fff; padding:12px 18px; border-radius:9px; font-size:13.5px;
+    opacity:0; pointer-events:none; transition:opacity .18s ease, transform .18s ease;
+    box-shadow:0 8px 24px rgba(0,0,0,.18);
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  /* ---------- Role picker ---------- */
+  .picker{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:40px 24px; }
+  .picker-inner{ max-width:840px; width:100%; text-align:center; }
+  .picker-mark{
+    width:52px; height:52px; border-radius:14px; background:var(--forest); margin:0 auto 22px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .picker-mark svg{ width:28px; height:28px; }
+  .picker h1{ font-size:30px; margin:0 0 10px; }
+  .picker p.lede{ color:var(--muted); font-size:15px; max-width:46ch; margin:0 auto 40px; line-height:1.55; }
+  .role-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; text-align:left; }
+  @media (max-width:720px){ .role-grid{ grid-template-columns:1fr; } }
+  .role-card{
+    border:1px solid var(--line); border-radius:14px; padding:22px 20px; cursor:pointer;
+    background:var(--paper); transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  .role-card:hover{ border-color:var(--moss); box-shadow:0 4px 16px rgba(44,95,45,.08); }
+  .role-icon{ width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; margin-bottom:14px; }
+  .role-icon.sppg{ background:var(--moss-tint); }
+  .role-icon.peternak{ background:var(--amber-tint); }
+  .role-icon.admin{ background:#EFEAF5; }
+  .role-icon svg{ width:19px; height:19px; }
+  .role-card h3{ font-size:15.5px; margin:0 0 5px; }
+  .role-card p{ font-size:12.5px; color:var(--muted); margin:0; line-height:1.5; }
+
+  .entity-pick{ margin-top:18px; text-align:left; border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .entity-pick-head{ padding:14px 18px; border-bottom:1px solid var(--line); background:var(--paper-warm); font-size:13px; color:var(--muted); }
+  .entity-pick-row{
+    display:flex; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:1px solid var(--line); cursor:pointer;
+  }
+  .entity-pick-row:last-child{ border-bottom:none; }
+  .entity-pick-row:hover{ background:var(--paper-warm); }
+  .entity-pick-row .name{ font-size:14px; font-weight:600; }
+  .entity-pick-row .sub{ font-size:12px; color:var(--muted); margin-top:2px; }
+  .back-link{ display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); background:none; border:none; cursor:pointer; margin-top:18px; }
+  .back-link:hover{ color:var(--ink); }
+
+  .hidden{ display:none !important; }
+
+  /* ---------- Print ---------- */
+  @media print{
+    .sidebar, .no-print{ display:none !important; }
+    .main{ padding:0; max-width:none; }
+    body{ background:#fff; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ ROLE PICKER ============ -->
+<div id="view-picker" class="picker">
+  <div class="picker-inner">
+    <div class="picker-mark">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><path d="M3 7l9 5 9-5M12 12v10" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+    </div>
+    <h1>ZeroWaste MBG</h1>
+    <p class="lede">Pilih peran untuk masuk. Ini demo — tidak perlu kata sandi, cukup pilih siapa Anda.</p>
+
+    <div id="role-grid" class="role-grid">
+      <div class="role-card" onclick="pickRole('sppg')">
+        <div class="role-icon sppg"><svg viewBox="0 0 24 24" fill="none"><path d="M3 12l2-7h14l2 7M3 12v7a1 1 0 001 1h1a1 1 0 001-1v-1h10v1a1 1 0 001 1h1a1 1 0 001-1v-7M3 12h18" stroke="#2C5F2D" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3>SPPG</h3>
+        <p>Dapur MBG — mencatat setoran limbah organik harian.</p>
+      </div>
+      <div class="role-card" onclick="pickRole('peternak')">
+        <div class="role-icon peternak"><svg viewBox="0 0 24 24" fill="none"><path d="M4 14a4 4 0 018 0 4 4 0 018 0" stroke="#BE7632" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="14" r="1" fill="#BE7632"/><circle cx="16" cy="14" r="1" fill="#BE7632"/><path d="M4 14v3a1 1 0 001 1h14a1 1 0 001-1v-3" stroke="#BE7632" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+        <h3>Peternak Maggot BSF</h3>
+        <p>Mengolah limbah jadi maggot &amp; pupuk, mencatat panen dan distribusi.</p>
+      </div>
+      <div class="role-card" onclick="pickRole('admin')">
+        <div class="role-icon admin"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="14" rx="2" stroke="#6B4FA0" stroke-width="1.6"/><path d="M7 21h10M12 18v3" stroke="#6B4FA0" stroke-width="1.6" stroke-linecap="round"/><path d="M7 9l3 3-3 3M13 15h4" stroke="#6B4FA0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3>Admin Kebun Merdesa</h3>
+        <p>Mengawasi seluruh entitas, kelola pairing, dan ekspor laporan.</p>
+      </div>
+    </div>
+
+    <div id="entity-pick" class="entity-pick hidden"></div>
+  </div>
+</div>
+
+<!-- ============ APP SHELL ============ -->
+<div id="view-app" class="app hidden">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+      <div class="brand-name">ZeroWaste MBG<small>Kebun Merdesa</small></div>
+    </div>
+
+    <div class="entity-card">
+      <div class="role-label" id="sidebar-role-label">SPPG</div>
+      <div class="entity-name" id="sidebar-entity-name">—</div>
+      <div class="entity-sub" id="sidebar-entity-sub">—</div>
+    </div>
+
+    <nav class="nav" id="sidebar-nav"></nav>
+
+    <div class="sidebar-footer">
+      <button class="switch-role" onclick="goToPicker()">
+        <svg viewBox="0 0 24 24" fill="none" width="15" height="15"><path d="M9 5l-6 7 6 7M4 12h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Ganti Peran
+      </button>
+    </div>
+  </aside>
+
+  <main class="main" id="main-content"></main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= MOCK DATA (sesuai seed 09_VIBE_CODING_BRIEF.md §6) ================= */
+let DB = {
+  sppgs: [
+    { id:'sppg-1', name:'SPPG Cikarawang #1', contact:'Ibu Siti', location:'Desa Cikarawang' }
+  ],
+  peternaks: [
+    { id:'pm-1', name:'Peternak Maggot Ade', location:'Blok Berkat, Cikarawang', siklusHari:12 }
+  ],
+  pairings: [ { sppgId:'sppg-1', peternakId:'pm-1', active:true } ],
+  setoran: [
+    { id:'s1', sppgId:'sppg-1', peternakId:'pm-1', jenis:'organik_campuran', berat:25, status:'dikonfirmasi', tanggal:'Hari ini' },
+    { id:'s2', sppgId:'sppg-1', peternakId:'pm-1', jenis:'organik_sayuran', berat:30, status:'diambil', tanggal:'Kemarin' },
+    { id:'s3', sppgId:'sppg-1', peternakId:'pm-1', jenis:'organik_nasi', berat:18, status:'menunggu', tanggal:'Hari ini' },
+  ],
+  batches: [
+    { id:'b1', peternakId:'pm-1', status:'aktif', mulai:'6 hari lalu', target:'6 hari lagi', setoranIds:['s2'], beratMaggot:null, beratFrass:null, kondisi:null }
+  ],
+  distribusi: []
+};
+
+const JENIS_LABEL = {
+  organik_sayuran:'Sisa Sayuran & Buah', organik_nasi:'Sisa Nasi', organik_tepung:'Sisa Tepung/Roti', organik_campuran:'Sisa Makanan Campuran'
+};
+const STATUS_SETORAN_LABEL = { menunggu:'Menunggu Konfirmasi', dikonfirmasi:'Dikonfirmasi', diambil:'Sudah Diambil' };
+const STATUS_BATCH_LABEL = { mulai:'Baru Dimulai', aktif:'Aktif Tumbuh', siap_panen:'Siap Panen', dipanen:'Sudah Dipanen', gagal:'Gagal' };
+
+let session = { role:null, entityId:null };
+
+/* ================= ROLE PICKER ================= */
+function pickRole(role){
+  if(role === 'admin'){ enterApp('admin', null); return; }
+  const list = role === 'sppg' ? DB.sppgs : DB.peternaks;
+  const box = document.getElementById('entity-pick');
+  box.innerHTML = `
+    <div class="entity-pick-head">Pilih entitas ${role === 'sppg' ? 'SPPG' : 'Peternak Maggot BSF'}</div>
+    ${list.map(e => `
+      <div class="entity-pick-row" onclick="enterApp('${role}','${e.id}')">
+        <div>
+          <div class="name">${e.name}</div>
+          <div class="sub">${e.location || ''}${e.contact ? ' · ' + e.contact : ''}</div>
+        </div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 5l7 7-7 7" stroke="#9AA294" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+    `).join('')}
+  `;
+  box.classList.remove('hidden');
+  document.getElementById('role-grid').style.display = 'none';
+  if(!document.getElementById('back-btn')){
+    const back = document.createElement('button');
+    back.id = 'back-btn'; back.className = 'back-link';
+    back.innerHTML = '&larr; Pilih peran lain';
+    back.onclick = () => { box.classList.add('hidden'); document.getElementById('role-grid').style.display='grid'; back.remove(); };
+    box.after(back);
+  }
+}
+
+function goToPicker(){
+  document.getElementById('view-app').classList.add('hidden');
+  document.getElementById('view-picker').classList.remove('hidden');
+  document.getElementById('entity-pick').classList.add('hidden');
+  document.getElementById('role-grid').style.display = 'grid';
+  const back = document.getElementById('back-btn'); if(back) back.remove();
+  session = { role:null, entityId:null };
+}
+
+function enterApp(role, entityId){
+  session = { role, entityId };
+  document.getElementById('view-picker').classList.add('hidden');
+  document.getElementById('view-app').classList.remove('hidden');
+  renderSidebar();
+  navigate(role === 'admin' ? 'admin-dashboard' : 'dashboard');
+}
+
+/* ================= SIDEBAR ================= */
+function currentEntity(){
+  if(session.role === 'sppg') return DB.sppgs.find(x=>x.id===session.entityId);
+  if(session.role === 'peternak') return DB.peternaks.find(x=>x.id===session.entityId);
+  return null;
+}
+
+function renderSidebar(){
+  const roleLabels = { sppg:'SPPG', peternak:'Peternak Maggot BSF', admin:'Admin' };
+  document.getElementById('sidebar-role-label').textContent = roleLabels[session.role];
+  if(session.role === 'admin'){
+    document.getElementById('sidebar-entity-name').textContent = 'Kebun Merdesa';
+    document.getElementById('sidebar-entity-sub').textContent = 'Master Console';
+  } else {
+    const e = currentEntity();
+    document.getElementById('sidebar-entity-name').textContent = e.name;
+    document.getElementById('sidebar-entity-sub').textContent = e.location || '';
+  }
+
+  const navItems = session.role === 'admin'
+    ? [ ['admin-dashboard','Dashboard'], ['admin-laporan','Laporan'] ]
+    : session.role === 'sppg'
+      ? [ ['dashboard','Beranda'] ]
+      : [ ['dashboard','Beranda'] ];
+
+  document.getElementById('sidebar-nav').innerHTML = navItems.map(([key,label]) => `
+    <button class="nav-item" data-nav="${key}" onclick="navigate('${key}')">
+      <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6"/></svg>
+      ${label}
+    </button>
+  `).join('');
+}
+
+function navigate(view){
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.nav === view));
+  if(view === 'admin-dashboard') return renderAdminDashboard();
+  if(view === 'admin-laporan') return renderLaporan();
+  if(session.role === 'sppg') return renderSppgDashboard();
+  if(session.role === 'peternak') return renderPeternakDashboard();
+}
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._timer); t._timer = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* ================= SPPG DASHBOARD ================= */
+function renderSppgDashboard(){
+  const sppg = currentEntity();
+  const mySetoran = DB.setoran.filter(s => s.sppgId === sppg.id).slice().reverse();
+  const totalAll = DB.setoran.filter(s=>s.sppgId===sppg.id).reduce((a,s)=>a+s.berat,0);
+  const totalToday = DB.setoran.filter(s=>s.sppgId===sppg.id && s.tanggal==='Hari ini').reduce((a,s)=>a+s.berat,0);
+  const pairedPeternaks = DB.pairings.filter(p=>p.sppgId===sppg.id && p.active).map(p=>DB.peternaks.find(x=>x.id===p.peternakId));
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="page-head">
+      <div class="eyebrow">Beranda</div>
+      <h1 class="page-title">Selamat datang, ${sppg.name}</h1>
+      <p class="page-sub">Catat setoran limbah organik hari ini dan pantau riwayatnya di bawah.</p>
+    </div>
+
+    <div class="grid-stats">
+      <div class="stat"><div class="num">${totalAll} kg</div><div class="lbl">Total limbah disetor</div></div>
+      <div class="stat"><div class="num">${totalToday} kg</div><div class="lbl">Limbah hari ini</div></div>
+    </div>
+
+    <div class="two-col">
+      <div class="section" style="margin-bottom:0;">
+        <div class="section-head"><h2>Riwayat Setoran</h2><span class="hint">${mySetoran.length} catatan</span></div>
+        <div class="panel">
+          ${mySetoran.length ? `<div class="row-list">${mySetoran.map(s => `
+            <div class="row st-${s.status}">
+              <div class="row-main">
+                <div class="row-title">${s.berat} kg — ${JENIS_LABEL[s.jenis]}</div>
+                <div class="row-meta">${s.tanggal} · ke ${DB.peternaks.find(p=>p.id===s.peternakId).name}</div>
+              </div>
+              <span class="pill ${s.status}"><span class="pill-dot"></span>${STATUS_SETORAN_LABEL[s.status]}</span>
+            </div>
+          `).join('')}</div>` : `<div class="empty">Belum ada setoran tercatat.</div>`}
+        </div>
+      </div>
+
+      <div class="section" style="margin-bottom:0;">
+        <div class="section-head"><h2>Catat Setoran Baru</h2></div>
+        <div class="panel">
+          <form class="form" onsubmit="return submitSetoran(event)">
+            <div class="form-grid">
+              <div class="field full">
+                <label>Jenis Limbah</label>
+                <select id="f-jenis" required>
+                  ${Object.entries(JENIS_LABEL).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}
+                </select>
+              </div>
+              <div class="field full">
+                <label>Berat (kg)</label>
+                <input type="number" id="f-berat" min="0.1" step="0.1" placeholder="Contoh: 15" required>
+              </div>
+              <div class="field full">
+                <label>Kirim ke Peternak Maggot</label>
+                <select id="f-peternak" required>
+                  ${pairedPeternaks.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}
+                </select>
+                <div class="desc">Hanya menampilkan mitra yang sudah terhubung (paired).</div>
+              </div>
+              <div class="field full">
+                <label>Foto Bukti (opsional)</label>
+                <div class="file-drop">Klik untuk ambil / unggah foto timbangan</div>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Simpan Setoran</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function submitSetoran(ev){
+  ev.preventDefault();
+  const sppg = currentEntity();
+  const jenis = document.getElementById('f-jenis').value;
+  const berat = parseFloat(document.getElementById('f-berat').value);
+  const peternakId = document.getElementById('f-peternak').value;
+  DB.setoran.push({ id:'s'+(DB.setoran.length+1), sppgId:sppg.id, peternakId, jenis, berat, status:'menunggu', tanggal:'Hari ini' });
+  toast('Setoran tersimpan — menunggu konfirmasi Peternak Maggot.');
+  renderSppgDashboard();
+  return false;
+}
+
+/* ================= PETERNAK DASHBOARD ================= */
+function renderPeternakDashboard(){
+  const pm = currentEntity();
+  const masuk = DB.setoran.filter(s => s.peternakId === pm.id && s.status !== 'diambil');
+  const myBatches = DB.batches.filter(b => b.peternakId === pm.id);
+  const myDistribusi = DB.distribusi.filter(d => d.peternakId === pm.id).slice().reverse();
+
+  const stokMaggot = myBatches.filter(b=>b.status==='dipanen').reduce((a,b)=>a + (b.beratMaggot - (sumDistribusiFromBatch(b.id))), 0);
+  const stokFrass = myBatches.filter(b=>b.status==='dipanen').reduce((a,b)=>a + (b.beratFrass||0), 0);
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="page-head">
+      <div class="eyebrow">Beranda</div>
+      <h1 class="page-title">${pm.name}</h1>
+      <p class="page-sub">Kelola setoran masuk, batch budidaya, hasil panen, dan distribusi.</p>
+    </div>
+
+    <div class="grid-stats">
+      <div class="stat"><div class="num">${Math.max(stokMaggot,0).toFixed(1)} kg</div><div class="lbl">Stok maggot siap distribusi</div></div>
+      <div class="stat"><div class="num">${stokFrass.toFixed(1)} kg</div><div class="lbl">Stok pupuk frass</div></div>
+      <div class="stat"><div class="num">${myBatches.filter(b=>b.status==='aktif'||b.status==='mulai'||b.status==='siap_panen').length}</div><div class="lbl">Batch sedang berjalan</div></div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2>Setoran Masuk</h2><span class="hint">${masuk.length} menunggu diproses</span></div>
+      <div class="panel">
+        ${masuk.length ? `<div class="row-list">${masuk.map(s => `
+          <div class="row st-${s.status}">
+            <div class="row-main">
+              <div class="row-title">${s.berat} kg — ${JENIS_LABEL[s.jenis]}</div>
+              <div class="row-meta">${s.tanggal} · dari ${DB.sppgs.find(x=>x.id===s.sppgId).name}</div>
+            </div>
+            <span class="pill ${s.status}"><span class="pill-dot"></span>${STATUS_SETORAN_LABEL[s.status]}</span>
+            <button class="btn btn-primary btn-sm" onclick="openMulaiBatch('${s.id}')">Terima &amp; Mulai Batch</button>
+          </div>
+        `).join('')}</div>` : `<div class="empty">Tidak ada setoran menunggu saat ini.</div>`}
+      </div>
+    </div>
+
+    <div id="batch-form-slot"></div>
+
+    <div class="section">
+      <div class="section-head"><h2>Batch Budidaya</h2><span class="hint">${myBatches.length} batch</span></div>
+      <div class="panel">
+        ${myBatches.length ? `<div class="row-list">${myBatches.slice().reverse().map(b => `
+          <div class="row st-${b.status}">
+            <div class="row-main">
+              <div class="row-title">Batch #${b.id.toUpperCase()} ${b.status==='dipanen' ? `— ${b.beratMaggot} kg maggot, ${b.beratFrass} kg frass` : ''}</div>
+              <div class="row-meta">Mulai ${b.mulai}${b.status!=='dipanen' ? ' · Target panen ' + b.target : ''}</div>
+            </div>
+            <span class="pill ${b.status}"><span class="pill-dot"></span>${STATUS_BATCH_LABEL[b.status]}</span>
+            ${(b.status==='aktif'||b.status==='siap_panen') ? `<button class="btn btn-ghost btn-sm" onclick="openCatatPanen('${b.id}')">Catat Panen</button>` : ''}
+          </div>
+        `).join('')}</div>` : `<div class="empty">Belum ada batch. Terima setoran untuk memulai.</div>`}
+      </div>
+    </div>
+    <div id="panen-form-slot"></div>
+
+    <div class="two-col">
+      <div class="section" style="margin-bottom:0;">
+        <div class="section-head"><h2>Riwayat Distribusi</h2></div>
+        <div class="panel">
+          ${myDistribusi.length ? `<div class="row-list">${myDistribusi.map(d => `
+            <div class="row">
+              <div class="row-main">
+                <div class="row-title">${d.berat} kg → ${d.penerima}</div>
+                <div class="row-meta">${d.kontak || '—'} · Rp ${Number(d.nilai||0).toLocaleString('id-ID')}</div>
+              </div>
+            </div>
+          `).join('')}</div>` : `<div class="empty">Belum ada distribusi tercatat.</div>`}
+        </div>
+      </div>
+
+      <div class="section" style="margin-bottom:0;">
+        <div class="section-head"><h2>Catat Distribusi</h2></div>
+        <div class="panel">
+          <form class="form" onsubmit="return submitDistribusi(event)">
+            <div class="form-grid">
+              <div class="field full"><label>Batch Sumber</label>
+                <select id="d-batch">
+                  ${myBatches.filter(b=>b.status==='dipanen').map(b=>`<option value="${b.id}">Batch #${b.id.toUpperCase()} (sisa ${(b.beratMaggot - sumDistribusiFromBatch(b.id)).toFixed(1)} kg)</option>`).join('') || '<option value="">Belum ada batch dipanen</option>'}
+                </select>
+              </div>
+              <div class="field"><label>Nama Penerima</label><input type="text" id="d-nama" placeholder="Contoh: Peternak Ayam Sugi" required></div>
+              <div class="field"><label>Kontak</label><input type="text" id="d-kontak" placeholder="08xx"></div>
+              <div class="field"><label>Berat (kg)</label><input type="number" id="d-berat" min="0.1" step="0.1" required></div>
+              <div class="field"><label>Nilai Transaksi (Rp)</label><input type="number" id="d-nilai" min="0" step="1000"></div>
+              <div class="field full"><div class="desc">Pencatatan nilai saja — bukan transaksi uang nyata di dalam sistem.</div></div>
+            </div>
+            <div class="form-actions"><button type="submit" class="btn btn-primary">Simpan Distribusi</button></div>
+          </form>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function sumDistribusiFromBatch(batchId){
+  return DB.distribusi.filter(d=>d.batchId===batchId).reduce((a,d)=>a+d.berat,0);
+}
+
+function openMulaiBatch(setoranId){
+  const s = DB.setoran.find(x=>x.id===setoranId);
+  const pm = currentEntity();
+  document.getElementById('batch-form-slot').innerHTML = `
+    <div class="section">
+      <div class="panel">
+        <div class="form">
+          <div class="note-box ok" style="margin-bottom:14px;">
+            Memulai batch baru dari setoran ${s.berat} kg (${JENIS_LABEL[s.jenis]}). Target panen otomatis dihitung: mulai hari ini + ${pm.siklusHari} hari siklus.
+          </div>
+          <div class="form-actions" style="justify-content:flex-start;">
+            <button class="btn btn-primary" onclick="confirmMulaiBatch('${setoranId}')">Konfirmasi Mulai Batch</button>
+            <button class="btn btn-ghost" onclick="document.getElementById('batch-form-slot').innerHTML=''">Batal</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function confirmMulaiBatch(setoranId){
+  const s = DB.setoran.find(x=>x.id===setoranId);
+  s.status = 'diambil';
+  const pm = currentEntity();
+  const id = 'b'+(DB.batches.length+1);
+  DB.batches.push({ id, peternakId:pm.id, status:'aktif', mulai:'Hari ini', target:`${pm.siklusHari} hari lagi`, setoranIds:[setoranId], beratMaggot:null, beratFrass:null, kondisi:null });
+  document.getElementById('batch-form-slot').innerHTML = '';
+  toast('Batch baru dimulai. Setoran ditandai sudah diambil.');
+  renderPeternakDashboard();
+}
+
+function openCatatPanen(batchId){
+  document.getElementById('panen-form-slot').innerHTML = `
+    <div class="section">
+      <div class="section-head"><h2>Catat Panen — Batch #${batchId.toUpperCase()}</h2></div>
+      <div class="panel">
+        <form class="form" onsubmit="return submitPanen(event,'${batchId}')">
+          <div class="form-grid">
+            <div class="field"><label>Berat Maggot (kg)</label><input type="number" id="p-maggot" min="0.1" step="0.1" required></div>
+            <div class="field"><label>Berat Frass (kg)</label><input type="number" id="p-frass" min="0" step="0.1" required></div>
+            <div class="field full"><label>Kondisi Hasil</label>
+              <select id="p-kondisi"><option value="baik">Baik</option><option value="cukup">Cukup</option><option value="kurang">Kurang</option></select>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Simpan Hasil Panen</button>
+            <button type="button" class="btn btn-ghost" onclick="document.getElementById('panen-form-slot').innerHTML=''">Batal</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+}
+
+function submitPanen(ev, batchId){
+  ev.preventDefault();
+  const maggot = parseFloat(document.getElementById('p-maggot').value);
+  if(!(maggot > 0)){ toast('Berat maggot harus lebih dari 0.'); return false; }
+  const b = DB.batches.find(x=>x.id===batchId);
+  b.beratMaggot = maggot;
+  b.beratFrass = parseFloat(document.getElementById('p-frass').value) || 0;
+  b.kondisi = document.getElementById('p-kondisi').value;
+  b.status = 'dipanen';
+  document.getElementById('panen-form-slot').innerHTML = '';
+  toast('Hasil panen tersimpan.');
+  renderPeternakDashboard();
+  return false;
+}
+
+function submitDistribusi(ev){
+  ev.preventDefault();
+  const pm = currentEntity();
+  const batchId = document.getElementById('d-batch').value;
+  const berat = parseFloat(document.getElementById('d-berat').value);
+  if(batchId){
+    const b = DB.batches.find(x=>x.id===batchId);
+    const sisa = b.beratMaggot - sumDistribusiFromBatch(batchId);
+    if(berat > sisa + 0.001){
+      toast(`Melebihi sisa hasil panen (sisa ${sisa.toFixed(1)} kg). Distribusi dibatalkan.`);
+      return false;
+    }
+  }
+  DB.distribusi.push({
+    id:'d'+(DB.distribusi.length+1), peternakId:pm.id, batchId,
+    penerima:document.getElementById('d-nama').value,
+    kontak:document.getElementById('d-kontak').value,
+    berat, nilai:parseFloat(document.getElementById('d-nilai').value)||0
+  });
+  toast('Distribusi tersimpan.');
+  renderPeternakDashboard();
+  return false;
+}
+
+/* ================= ADMIN DASHBOARD ================= */
+function renderAdminDashboard(){
+  const totalLimbah = DB.setoran.reduce((a,s)=>a+s.berat,0);
+  const totalBatch = DB.batches.length;
+  const totalPanen = DB.batches.filter(b=>b.status==='dipanen').reduce((a,b)=>a+b.beratMaggot,0);
+  const sppgAktif = DB.sppgs.length;
+  const unpaired = DB.sppgs.filter(s => !DB.pairings.some(p=>p.sppgId===s.id && p.active));
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="page-head">
+      <div class="eyebrow">Master Console</div>
+      <h1 class="page-title">Dashboard Admin</h1>
+      <p class="page-sub">Ringkasan seluruh entitas dalam program, kelola akun dan pairing.</p>
+    </div>
+
+    <div class="grid-stats">
+      <div class="stat"><div class="num">${totalLimbah.toFixed(0)} kg</div><div class="lbl">Total limbah diproses</div></div>
+      <div class="stat"><div class="num">${totalBatch}</div><div class="lbl">Batch tercatat</div></div>
+      <div class="stat"><div class="num">${totalPanen.toFixed(0)} kg</div><div class="lbl">Total hasil panen</div></div>
+      <div class="stat"><div class="num">${sppgAktif}</div><div class="lbl">SPPG aktif</div></div>
+    </div>
+
+    ${unpaired.length ? `
+      <div class="note-box" style="margin-bottom:32px;">
+        <strong>${unpaired.length} SPPG belum di-pairing:</strong>&nbsp;${unpaired.map(s=>s.name).join(', ')} — belum bisa menyetor limbah sampai dipasangkan dengan Peternak Maggot.
+      </div>` : '' }
+
+    <div class="two-col">
+      <div class="section" style="margin-bottom:0;">
+        <div class="section-head"><h2>Entitas Terdaftar</h2></div>
+        <div class="panel">
+          <table>
+            <thead><tr><th>Nama</th><th>Peran</th><th>Status</th></tr></thead>
+            <tbody>
+              ${DB.sppgs.map(s=>`<tr><td>${s.name}</td><td>SPPG</td><td><span class="pill dikonfirmasi"><span class="pill-dot"></span>Aktif</span></td></tr>`).join('')}
+              ${DB.peternaks.map(p=>`<tr><td>${p.name}</td><td>Peternak Maggot</td><td><span class="pill dikonfirmasi"><span class="pill-dot"></span>Aktif</span></td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="section-head" style="margin-top:24px;"><h2>Pairing Aktif</h2></div>
+        <div class="panel">
+          ${DB.pairings.length ? `<div class="row-list">${DB.pairings.map(p=>`
+            <div class="row st-dikonfirmasi">
+              <div class="row-main"><div class="row-title">${DB.sppgs.find(s=>s.id===p.sppgId).name} &harr; ${DB.peternaks.find(x=>x.id===p.peternakId).name}</div></div>
+            </div>
+          `).join('')}</div>` : `<div class="empty">Belum ada pairing.</div>`}
+        </div>
+      </div>
+
+      <div class="section" style="margin-bottom:0;">
+        <div class="section-head"><h2>Tambah Entitas</h2></div>
+        <div class="panel">
+          <form class="form" onsubmit="return submitTambahEntitas(event)">
+            <div class="form-grid">
+              <div class="field full"><label>Jenis</label>
+                <select id="e-jenis"><option value="sppg">SPPG</option><option value="peternak">Peternak Maggot BSF</option></select>
+              </div>
+              <div class="field full"><label>Nama</label><input type="text" id="e-nama" placeholder="Contoh: SPPG Cikarawang #2" required></div>
+              <div class="field full"><label>Lokasi</label><input type="text" id="e-lokasi" placeholder="Desa / blok"></div>
+            </div>
+            <div class="form-actions"><button type="submit" class="btn btn-primary">Tambah</button></div>
+          </form>
+        </div>
+
+        <div class="section-head" style="margin-top:24px;"><h2>Buat Pairing</h2></div>
+        <div class="panel">
+          <form class="form" onsubmit="return submitPairing(event)">
+            <div class="form-grid">
+              <div class="field full"><label>SPPG</label>
+                <select id="pr-sppg">${DB.sppgs.map(s=>`<option value="${s.id}">${s.name}</option>`).join('')}</select>
+              </div>
+              <div class="field full"><label>Peternak Maggot</label>
+                <select id="pr-peternak">${DB.peternaks.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select>
+              </div>
+            </div>
+            <div class="form-actions"><button type="submit" class="btn btn-primary">Pasangkan</button></div>
+          </form>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function submitTambahEntitas(ev){
+  ev.preventDefault();
+  const jenis = document.getElementById('e-jenis').value;
+  const nama = document.getElementById('e-nama').value;
+  const lokasi = document.getElementById('e-lokasi').value;
+  if(jenis === 'sppg') DB.sppgs.push({ id:'sppg-'+(DB.sppgs.length+1), name:nama, location:lokasi, contact:'' });
+  else DB.peternaks.push({ id:'pm-'+(DB.peternaks.length+1), name:nama, location:lokasi, siklusHari:12 });
+  toast('Entitas baru ditambahkan.');
+  renderAdminDashboard();
+  return false;
+}
+
+function submitPairing(ev){
+  ev.preventDefault();
+  const sppgId = document.getElementById('pr-sppg').value;
+  const peternakId = document.getElementById('pr-peternak').value;
+  if(DB.pairings.some(p=>p.sppgId===sppgId && p.peternakId===peternakId)){ toast('Pairing ini sudah ada.'); return false; }
+  DB.pairings.push({ sppgId, peternakId, active:true });
+  toast('Pairing baru dibuat.');
+  renderAdminDashboard();
+  return false;
+}
+
+/* ================= LAPORAN ================= */
+function renderLaporan(){
+  const totalLimbah = DB.setoran.reduce((a,s)=>a+s.berat,0);
+  const totalMaggot = DB.batches.filter(b=>b.status==='dipanen').reduce((a,b)=>a+b.beratMaggot,0);
+  const totalFrass = DB.batches.filter(b=>b.status==='dipanen').reduce((a,b)=>a+(b.beratFrass||0),0);
+  const totalDistribusiNilai = DB.distribusi.reduce((a,d)=>a+(d.nilai||0),0);
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="page-head no-print">
+      <div class="eyebrow">Laporan</div>
+      <h1 class="page-title">Laporan Dampak Program</h1>
+      <p class="page-sub">Ringkasan operasional untuk pengawasan program — siap dicetak atau disimpan sebagai PDF.</p>
+    </div>
+
+    <div class="panel" style="padding:32px;">
+      <div style="text-align:center; margin-bottom:24px;">
+        <h2 style="margin:0 0 4px;">Laporan Operasional &amp; Dampak Lingkungan</h2>
+        <div style="color:var(--muted); font-size:13px;">Kawasan Pilot: Desa Cikarawang</div>
+      </div>
+      <table>
+        <thead><tr><th>Indikator</th><th>Volume</th></tr></thead>
+        <tbody>
+          <tr><td>Limbah organik terolah</td><td>${totalLimbah.toFixed(1)} kg</td></tr>
+          <tr><td>Maggot BSF diproduksi</td><td>${totalMaggot.toFixed(1)} kg</td></tr>
+          <tr><td>Pupuk frass dihasilkan</td><td>${totalFrass.toFixed(1)} kg</td></tr>
+          <tr><td>Nilai distribusi tercatat</td><td>Rp ${totalDistribusiNilai.toLocaleString('id-ID')}</td></tr>
+        </tbody>
+      </table>
+      <div class="form-actions no-print" style="margin-top:24px;">
+        <button class="btn btn-primary" onclick="window.print()">Cetak / Simpan PDF</button>
+      </div>
+    </div>
+  `;
+}
+</script>
+</body>
+</html>

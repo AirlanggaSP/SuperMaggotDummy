@@ -1,0 +1,117 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Sppg {
+  id                  String   @id @default(uuid())
+  name                String
+  location            String?
+  contactPerson       String?  @map("contact_person")
+  contactPhone        String?  @map("contact_phone")
+  active              Boolean  @default(true)
+  createdAt           DateTime @default(now()) @map("created_at")
+  pairings            Pairing[]
+  setoranLimbah       SetoranLimbah[]
+
+  @@map("sppgs")
+}
+
+model PeternakMaggot {
+  id                  String   @id @default(uuid())
+  name                String
+  location            String?
+  contactPerson       String?  @map("contact_person")
+  contactPhone        String?  @map("contact_phone")
+  siklusHariDefault   Int      @default(12) @map("siklus_hari_default")
+  active              Boolean  @default(true)
+  createdAt           DateTime @default(now()) @map("created_at")
+  pairings            Pairing[]
+  setoranLimbah       SetoranLimbah[]
+  batchMaggots        BatchMaggot[]
+  distribusi          Distribusi[]
+
+  @@map("peternak_maggots")
+}
+
+model Pairing {
+  id                String         @id @default(uuid())
+  sppgId            String         @map("sppg_id")
+  peternakMaggotId  String         @map("peternak_maggot_id")
+  active            Boolean        @default(true)
+  sppg              Sppg           @relation(fields: [sppgId], references: [id])
+  peternakMaggot    PeternakMaggot @relation(fields: [peternakMaggotId], references: [id])
+
+  @@unique([sppgId, peternakMaggotId])
+  @@map("pairings")
+}
+
+model SetoranLimbah {
+  id                String         @id @default(uuid())
+  sppgId            String         @map("sppg_id")
+  peternakMaggotId  String         @map("peternak_maggot_id")
+  jenisLimbah       String         @map("jenis_limbah") // organik_sayuran | organik_nasi | organik_tepung | organik_campuran
+  beratKg           Float          @map("berat_kg")
+  fotoUrl           String?        @map("foto_url")
+  status            String         @default("menunggu") // menunggu | dikonfirmasi | diambil
+  createdAt         DateTime       @default(now()) @map("created_at")
+  confirmedAt       DateTime?      @map("confirmed_at")
+  takenAt           DateTime?      @map("taken_at")
+  sppg              Sppg           @relation(fields: [sppgId], references: [id])
+  peternakMaggot    PeternakMaggot @relation(fields: [peternakMaggotId], references: [id])
+  batchInputs       BatchLimbahInput[]
+
+  @@map("setoran_limbah")
+}
+
+model BatchMaggot {
+  id                  String   @id @default(uuid())
+  peternakMaggotId    String   @map("peternak_maggot_id")
+  status              String   @default("mulai") // mulai | aktif | siap_panen | dipanen | gagal
+  tanggalMulai        DateTime @map("tanggal_mulai")
+  tanggalTargetPanen  DateTime? @map("tanggal_target_panen")
+  tanggalPanen        DateTime? @map("tanggal_panen")
+  beratMaggotKg       Float?   @map("berat_maggot_kg")
+  beratFrassKg        Float?   @map("berat_frass_kg")
+  kondisiHasil        String?  @map("kondisi_hasil") // baik | cukup | kurang
+  catatan             String?
+  createdAt           DateTime @default(now()) @map("created_at")
+  peternakMaggot      PeternakMaggot @relation(fields: [peternakMaggotId], references: [id])
+  limbahInputs        BatchLimbahInput[]
+  distribusi          Distribusi[]
+
+  @@map("batch_maggots")
+}
+
+model BatchLimbahInput {
+  id                String        @id @default(uuid())
+  batchId           String        @map("batch_id")
+  setoranLimbahId   String        @map("setoran_limbah_id")
+  beratKgDigunakan  Float?        @map("berat_kg_digunakan")
+  batch             BatchMaggot   @relation(fields: [batchId], references: [id])
+  setoranLimbah     SetoranLimbah @relation(fields: [setoranLimbahId], references: [id])
+
+  @@unique([batchId, setoranLimbahId])
+  @@map("batch_limbah_inputs")
+}
+
+model Distribusi {
+  id                String       @id @default(uuid())
+  peternakMaggotId  String       @map("peternak_maggot_id")
+  batchId           String?      @map("batch_id")
+  penerimaNama      String       @map("penerima_nama")
+  penerimaKontak    String?      @map("penerima_kontak")
+  penerimaLokasi    String?      @map("penerima_lokasi")
+  beratKg           Float        @map("berat_kg")
+  nilaiTransaksi    Float?       @map("nilai_transaksi")
+  tanggalDistribusi DateTime     @map("tanggal_distribusi")
+  createdAt         DateTime     @default(now()) @map("created_at")
+  peternakMaggot    PeternakMaggot @relation(fields: [peternakMaggotId], references: [id])
+  batch             BatchMaggot?   @relation(fields: [batchId], references: [id])
+
+  @@map("distribusi")
+}
